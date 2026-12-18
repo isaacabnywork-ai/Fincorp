@@ -1,0 +1,8 @@
+{
+  "appId": "com.abny.financialledger",
+  "appName": "Financial Ledger",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  }
+}

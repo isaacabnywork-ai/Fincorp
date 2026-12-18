@@ -1,0 +1,16 @@
+{
+  "name": "15-Month Financial Ledger & Expense Calculator",
+  "short_name": "Financial Ledger",
+  "description": "Interactive month-by-month salary, savings, EMI, and expense calculator with automatic cascading recalculation.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f7fa",
+  "theme_color": "#0f294a",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

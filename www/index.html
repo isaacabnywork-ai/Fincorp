@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f294a">
+  <meta name="description" content="Interactive month-by-month financial ledger and expense calculator with automatic cascading balance recalculation.">
+  <title>Financial Ledger &amp; Expense Calculator</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css?v=6">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="title-block">
+        <p class="eyebrow">PERSONAL FINANCIAL ROADMAP</p>
+        <h1 id="plan-title" contenteditable="true" spellcheck="false" aria-label="Plan title">Complete 15-Month Financial Ledger</h1>
+        <p class="subtitle">Organised month-by-month breakdown: Salary Credited &minus; Personal Expense + Top-Up = Net Saved + Prior Savings &minus; Outflows = Remaining</p>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btn-toggle-controls" class="btn btn-secondary" aria-expanded="false" aria-controls="quick-controls">
+          Quick Setup &amp; Tools
+        </button>
+        <button type="button" id="btn-export-csv" class="btn btn-secondary">Export CSV</button>
+        <button type="button" id="btn-export-png" class="btn btn-secondary">Export PNG</button>
+        <button type="button" id="btn-reset-sample" class="btn btn-outline">Reset Sample</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- Collapsible Quick Setup & Bulk Tools -->
+    <section id="quick-controls" class="quick-controls" hidden aria-label="Quick setup and bulk tools">
+      <div class="controls-grid">
+        <form id="bulk-income-form" class="control-card">
+          <h2>Monthly Baseline</h2>
+          <div class="field-row">
+            <div class="field">
+              <label for="starting-balance">Starting Savings</label>
+              <input type="text" inputmode="decimal" id="starting-balance" name="startingBalance" value="0">
+            </div>
+            <div class="field">
+              <label for="bulk-salary">Monthly Salary (All)</label>
+              <input type="text" inputmode="decimal" id="bulk-salary" name="bulkSalary" value="10000">
+            </div>
+            <div class="field">
+              <label for="bulk-pers">Personal Exp (All)</label>
+              <input type="text" inputmode="decimal" id="bulk-pers" name="bulkPers" value="1000">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Apply to All Months</button>
+        </form>
+
+        <form id="emi-generator-form" class="control-card">
+          <h2>Purchase &amp; EMI Auto-Fill</h2>
+          <div class="field-row">
+            <div class="field">
+              <label for="emi-dp-month">DP Month</label>
+              <select id="emi-dp-month" name="dpMonth"></select>
+            </div>
+            <div class="field">
+              <label for="emi-dp-amount">Downpayment</label>
+              <input type="text" inputmode="decimal" id="emi-dp-amount" name="dpAmount" value="16250">
+            </div>
+            <div class="field">
+              <label for="emi-amount">EMI Amount</label>
+              <input type="text" inputmode="decimal" id="emi-amount" name="emiAmount" value="5417">
+            </div>
+            <div class="field">
+              <label for="emi-count">EMI Count</label>
+              <input type="text" inputmode="numeric" id="emi-count" name="emiCount" value="9">
+            </div>
+          </div>
+          <div class="field-row-inline">
+            <div class="checkbox-wrap">
+              <input type="checkbox" id="emi-advance-first" name="advanceFirst" checked>
+              <label for="emi-advance-first">Pay 1st EMI in DP month (skip next month)</label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Apply EMI Schedule</button>
+          </div>
+        </form>
+
+        <div class="control-card">
+          <h2>Columns, Months &amp; Backup</h2>
+          <div class="tool-buttons">
+            <button type="button" id="btn-add-month" class="btn btn-secondary btn-sm">+ Add Month</button>
+            <button type="button" id="btn-add-column" class="btn btn-secondary btn-sm">+ Add Expense Column</button>
+            <button type="button" id="btn-export-json" class="btn btn-secondary btn-sm">Backup JSON</button>
+            <label for="import-json-input" class="btn btn-secondary btn-sm file-btn">Restore JSON</label>
+            <input type="file" id="import-json-input" accept="application/json" class="visually-hidden">
+            <button type="button" id="btn-clear-all" class="btn btn-danger-outline btn-sm">Clear All Values</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 Top Rule / Summary Pills (matches Page 2 header strip) -->
+    <section class="rule-strip" aria-label="Plan rules and totals">
+      <div class="rule-pill rule-navy">
+        <span class="rule-label">Monthly Rule</span>
+        <strong id="pill-monthly-rule">10k Sal &minus; 1k Pers = 9k Saved</strong>
+      </div>
+      <div class="rule-pill rule-blue">
+        <span class="rule-label">Purchase Funded</span>
+        <strong id="pill-purchase">16,250 DP + 9 &times; 5,417 EMI</strong>
+      </div>
+      <div class="rule-pill rule-amber">
+        <span class="rule-label">Extra Expenses</span>
+        <strong id="pill-extras">40,000 Major + 2,000 Exam + 5,000 Studies</strong>
+      </div>
+      <div class="rule-pill rule-green" id="pill-ending-wrap">
+        <span class="rule-label">Ending Balance</span>
+        <strong id="pill-ending">23,000 (Healthy)</strong>
+      </div>
+    </section>
+
+    <!-- Main Interactive Financial Ledger Table -->
+    <section class="ledger-card" id="ledger-card" aria-labelledby="ledger-caption">
+      <div class="ledger-toolbar">
+        <p class="hint-text">Click any number in the white/shaded input cells to edit &mdash; every downstream balance, total, and chart updates automatically.</p>
+        <div class="toolbar-actions">
+          <button type="button" id="btn-quick-add-month" class="btn btn-secondary btn-sm">+ Month</button>
+          <button type="button" id="btn-exit-landscape" class="btn btn-primary btn-sm" hidden>Exit Fullscreen</button>
+        </div>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="ledger-caption" class="table-wrapper">
+        <table id="ledger-table">
+          <caption id="ledger-caption" class="visually-hidden">Interactive month-by-month financial ledger</caption>
+          <thead id="ledger-thead"></thead>
+          <tbody id="ledger-tbody"></tbody>
+          <tfoot id="ledger-tfoot"></tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6 Executive KPI Cards (matches Page 3) -->
+    <section class="kpi-grid" aria-label="Executive financial summary">
+      <article class="kpi-card kpi-navy">
+        <p class="kpi-title">TOTAL SALARY &amp; TOP-UPS</p>
+        <p class="kpi-value" id="kpi-salary">150,003</p>
+        <p class="kpi-sub" id="kpi-salary-sub">15 months credited</p>
+      </article>
+      <article class="kpi-card kpi-blue">
+        <p class="kpi-title">TOTAL PURCHASE COST</p>
+        <p class="kpi-value" id="kpi-purchase">65,003</p>
+        <p class="kpi-sub" id="kpi-purchase-sub">DP + EMIs</p>
+      </article>
+      <article class="kpi-card kpi-teal">
+        <p class="kpi-title">EXAM &amp; STUDIES</p>
+        <p class="kpi-value" id="kpi-edu">7,000</p>
+        <p class="kpi-sub" id="kpi-edu-sub">Exam + Studies fees</p>
+      </article>
+      <article class="kpi-card kpi-amber">
+        <p class="kpi-title">TOTAL LIVING &amp; EXTRA EXP.</p>
+        <p class="kpi-value" id="kpi-living">55,000</p>
+        <p class="kpi-sub" id="kpi-living-sub">Personal + Major expenses</p>
+      </article>
+      <article class="kpi-card kpi-red">
+        <p class="kpi-title">LOWEST CASH BUFFER</p>
+        <p class="kpi-value" id="kpi-lowest">2,333</p>
+        <p class="kpi-sub" id="kpi-lowest-sub">April (Yr 1)</p>
+      </article>
+      <article class="kpi-card kpi-green">
+        <p class="kpi-title">ENDING SAVINGS RESERVE</p>
+        <p class="kpi-value" id="kpi-ending">23,000</p>
+        <p class="kpi-sub" id="kpi-ending-sub">Final remaining balance</p>
+      </article>
+    </section>
+
+    <!-- Live Trajectory Chart & Outflow Breakdown (matches Pages 4 & 5) -->
+    <section class="charts-grid" aria-label="Visualizations">
+      <article class="chart-card">
+        <div class="chart-header">
+          <h2>Remaining Balance Trajectory</h2>
+          <span class="chart-badge" id="chart-peak-badge">Peak: 24,000</span>
+        </div>
+        <div class="chart-svg-wrap" id="trajectory-chart"></div>
+      </article>
+
+      <article class="chart-card">
+        <div class="chart-header">
+          <h2>Savings Outflow Breakdown</h2>
+          <span class="chart-badge" id="chart-outflow-badge">Total Outflows: 112,003</span>
+        </div>
+        <div id="outflow-breakdown" class="breakdown-list"></div>
+      </article>
+    </section>
+  </main>
+
+  <button type="button" id="btn-mobile-fullscreen" class="fab-fullscreen" aria-label="Expand table in landscape fullscreen" aria-pressed="false">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="15 3 21 3 21 9"></polyline>
+      <polyline points="9 21 3 21 3 15"></polyline>
+      <line x1="21" y1="3" x2="14" y2="10"></line>
+      <line x1="3" y1="21" x2="10" y2="14"></line>
+    </svg>
+    <span>Full Table</span>
+  </button>
+
+  <div id="status-announcer" role="status" aria-live="polite" class="visually-hidden"></div>
+
+  <script src="app.js?v=6"></script>
+</body>
+</html>
