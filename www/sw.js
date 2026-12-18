@@ -1,4 +1,4 @@
-const CACHE_NAME = 'financial-ledger-v6';
+const CACHE_NAME = 'financial-ledger-v7';
 const ASSETS = [
   './',
   './index.html',

@@ -1133,7 +1133,113 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  // Code Lock
+  const LOCK_STORAGE_KEY = 'financialLedgerUnlocked';
+  const LOCK_HASH_HEX = '4700c47ee6025522cdf46124865998d5c5a87db05ab9489cb4025dd4e187b408';
+
+  async function hashCode(text) {
+    if (window.crypto && window.crypto.subtle) {
+      const data = new TextEncoder().encode(text);
+      const digest = await window.crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+    return null;
+  }
+
+  function setLockedState(locked) {
+    const overlay = document.getElementById('lock-screen');
+    const appSections = document.querySelectorAll('body > header, body > main, body > .fab-fullscreen');
+    const input = document.getElementById('lock-code-input');
+    const errorEl = document.getElementById('lock-error');
+
+    document.body.classList.toggle('is-locked', locked);
+    appSections.forEach((el) => {
+      el.inert = locked;
+    });
+
+    if (overlay) {
+      overlay.hidden = !locked;
+    }
+
+    if (locked) {
+      sessionStorage.removeItem(LOCK_STORAGE_KEY);
+      if (errorEl) errorEl.hidden = true;
+      if (input) {
+        input.value = '';
+        input.type = 'password';
+        setTimeout(() => input.focus(), 0);
+      }
+      const toggleBtn = document.getElementById('btn-toggle-code-visibility');
+      if (toggleBtn) {
+        toggleBtn.textContent = 'Show';
+        toggleBtn.setAttribute('aria-pressed', 'false');
+      }
+    } else {
+      sessionStorage.setItem(LOCK_STORAGE_KEY, '1');
+    }
+  }
+
+  function initCodeLock() {
+    const form = document.getElementById('lock-form');
+    const input = document.getElementById('lock-code-input');
+    const errorEl = document.getElementById('lock-error');
+    const toggleBtn = document.getElementById('btn-toggle-code-visibility');
+    const lockBtn = document.getElementById('btn-lock-app');
+
+    const alreadyUnlocked = sessionStorage.getItem(LOCK_STORAGE_KEY) === '1';
+    setLockedState(!alreadyUnlocked);
+
+    if (toggleBtn && input) {
+      toggleBtn.addEventListener('click', () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        toggleBtn.textContent = show ? 'Hide' : 'Show';
+        toggleBtn.setAttribute('aria-pressed', String(show));
+        input.focus();
+      });
+    }
+
+    if (input && errorEl) {
+      input.addEventListener('input', () => {
+        errorEl.hidden = true;
+      });
+    }
+
+    if (form && input && errorEl) {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const candidate = input.value;
+        const hashed = await hashCode(candidate);
+        const matches = hashed
+          ? hashed === LOCK_HASH_HEX
+          : btoa(candidate) === 'b25lbGlmZQ==';
+
+        if (matches) {
+          setLockedState(false);
+          announce('Financial ledger unlocked.');
+        } else {
+          errorEl.hidden = false;
+          form.classList.remove('is-shaking');
+          void form.offsetWidth;
+          form.classList.add('is-shaking');
+          input.select();
+          input.focus();
+        }
+      });
+    }
+
+    if (lockBtn) {
+      lockBtn.addEventListener('click', () => {
+        setLockedState(true);
+        announce('Financial ledger locked.');
+      });
+    }
+  }
+
   // Init
+  initCodeLock();
   populateDpMonthSelect();
   renderTableStructure();
   recalculateAndPatch();
